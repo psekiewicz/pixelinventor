@@ -40,3 +40,7 @@ cd /opt/pixelinventor
 docker compose -p pixelinventor-prod -f compose/prod.yml --env-file .env pull
 docker compose -p pixelinventor-prod -f compose/prod.yml --env-file .env up -d --remove-orphans
 ```
+
+## Dodawanie wpisu na bloga
+1. Skopiuj `website/blog/2026-02-18-claude-code.html` jako nowy plik i podmień treść (`<div class="prose">`).
+2. Dodaj wpis do `website/posts.json` (slug, url, title, date, lang, tags, excerpt). Strona główna i `/blog/` pobierają listę z tego pliku, a miniaturka ASCII jest generowana ze `slug`.

@@ -1,69 +1,67 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100c2a">
   <title>Claude Code - mój nowy pomocnik w programowaniu - Blog PixelInventor</title>
   <meta name="description" content="Jak Claude Code pomaga mi rozwijać stronę PixelInventor prosto z terminala? Opowiadam o moich doświadczeniach z tym narzędziem AI.">
   <meta name="keywords" content="Claude Code, AI, programowanie, narzędzia programistyczne, terminal, CLI, sztuczna inteligencja">
   <meta name="author" content="PixelInventor">
   <meta name="robots" content="index, follow">
-
   <meta property="og:type" content="article">
   <meta property="og:url" content="https://pixelinventor.com/blog/2026-02-18-claude-code.html">
   <meta property="og:title" content="Claude Code - mój nowy pomocnik w programowaniu - Blog PixelInventor">
   <meta property="og:description" content="Jak Claude Code pomaga mi rozwijać stronę PixelInventor prosto z terminala? Opowiadam o moich doświadczeniach z tym narzędziem AI.">
   <meta property="og:image" content="https://pixelinventor.com/img/blog/claude-code-cat.svg">
   <meta property="article:published_time" content="2026-02-18T10:00:00+01:00">
-
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://pixelinventor.com/blog/2026-02-18-claude-code.html">
   <meta name="twitter:title" content="Claude Code - mój nowy pomocnik w programowaniu - Blog PixelInventor">
   <meta name="twitter:description" content="Jak Claude Code pomaga mi rozwijać stronę PixelInventor prosto z terminala? Opowiadam o moich doświadczeniach z tym narzędziem AI.">
   <meta name="twitter:image" content="https://pixelinventor.com/img/blog/claude-code-cat.svg">
-
   <link rel="canonical" href="https://pixelinventor.com/blog/2026-02-18-claude-code.html">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js" defer></script>
 </head>
 <body>
-  <div class="container">
+  <div id="progress" aria-hidden="true"></div>
+  <a class="skip" href="#main">Skip to content</a>
 
-    <header class="box site-header">
-      <h1 class="site-title">Pixel<span>Inventor</span></h1>
-      <p class="site-tagline">Robię gry i inne rzeczy</p>
-    </header>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">pixelinventor</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/blog/" aria-current="page">Blog</a></li>
+          <li><a href="/stuff.html">Projects</a></li>
+          <li><a href="/about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
 
-    <nav class="box site-nav">
-      <ul>
-        <li><a href="/">Start</a></li>
-        <li><a href="/stuff.html">Moje rzeczy</a></li>
-        <li><a href="/log.html">Log</a></li>
-        <li><a href="/about.html">O mnie</a></li>
-      </ul>
-    </nav>
-
-    <main>
-      <a href="/" class="back-link">&larr; Wróć na start</a>
-
-      <article class="box blog-post">
-        <header class="blog-post-header">
-          <h2>Claude Code - mój nowy pomocnik w programowaniu</h2>
-          <p class="blog-post-date">18 lutego 2026</p>
-          <div class="blog-post-tags">
-            <span class="blog-tag">Claude Code</span>
-            <span class="blog-tag">AI</span>
-            <span class="blog-tag">Programowanie</span>
-            <span class="blog-tag">Narzędzia</span>
-          </div>
+  <main id="main">
+    <div class="wrap">
+      <a class="back" href="/blog/">&larr; All posts</a>
+      <article lang="pl">
+        <header class="article-head">
+          <h1>Claude Code - mój nowy pomocnik w programowaniu</h1>
+          <p class="post-meta">
+            <time datetime="2026-02-18">18 lutego 2026</time>
+            <span class="tag">Claude Code</span>
+            <span class="tag">AI</span>
+            <span class="tag">Programowanie</span>
+            <span class="tag">Narzędzia</span>
+          </p>
         </header>
-
-        <div class="blog-post-image">
-          <img src="/img/blog/claude-code-cat.svg" alt="Pixel art kotek programista z Claude Code">
-        </div>
-
-        <div class="blog-post-content">
+        <figure class="article-cover">
+          <img src="/img/blog/claude-code-cat.svg" alt="Pixel art kotek programista z Claude Code" width="512" height="512">
+        </figure>
+        <div class="prose">
           <p>Pamiętacie mój pierwszy wpis o tym, jak stworzyłem tę stronę z pomocą Claude 3.7? Od tamtego czasu sporo się zmieniło! Odkryłem coś, co przeniosło moją pracę na zupełnie nowy poziom - <strong>Claude Code</strong>. To narzędzie, które działa bezpośrednio w terminalu i pomaga mi programować jak prawdziwy profesjonalista.</p>
 
           <h3>Czym jest Claude Code?</h3>
@@ -104,12 +102,16 @@
           <p><em>A Wy używacie jakichś narzędzi AI do programowania? Może też macie doświadczenia z Claude Code? Dajcie znać, jestem ciekaw Waszych opinii!</em></p>
         </div>
       </article>
-    </main>
+    </div>
+  </main>
 
-    <footer class="box site-footer">
-      <p>&copy; 2025 PixelInventor</p>
-    </footer>
-
-  </div>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>&copy; 2026 PixelInventor</p>
+      <ul>
+        <li><a href="https://github.com/psekiewicz">GitHub</a></li>
+      </ul>
+    </div>
+  </footer>
 </body>
 </html>

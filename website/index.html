@@ -1,64 +1,65 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#100c2a">
   <title>PixelInventor</title>
-  <meta name="description" content="Robię gry, pixel art i eksperymenty. Witaj w moim warsztacie.">
+  <meta name="description" content="Games, pixel art and weird experiments by Peter. A blog about building things and breaking them.">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/ascii.js" defer></script>
+  <script src="/js/main.js" defer></script>
 </head>
 <body>
-  <div class="container">
+  <a class="skip" href="#main">Skip to content</a>
 
-    <header class="box site-header">
-      <h1 class="site-title">Pixel<span>Inventor</span></h1>
-      <p class="site-tagline">I'm working on something...</p>
-    </header>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">pixelinventor</a>
+      <nav class="site-nav" aria-label="Main">
+        <ul>
+          <li><a href="/blog/">Blog</a></li>
+          <li><a href="/stuff.html">Projects</a></li>
+          <li><a href="/about.html">About</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
 
-    <nav class="box site-nav">
-      <ul>
-        <li><a href="/" class="active">Start</a></li>
-        <li><a href="/stuff.html">Projects</a></li>
-        <li><a href="/about.html">About</a></li>
+  <main id="main">
+    <section class="hero wrap" aria-labelledby="site-name">
+      <h1 class="sr-only" id="site-name">PixelInventor</h1>
+      <div class="hero-stage">
+        <canvas id="wordmark" data-text="PIXEL|INVENTOR" data-note="#hero-note" aria-hidden="true"></canvas>
+        <div class="hero-note" id="hero-note">
+          <p class="make">I make <span class="typed" data-typed="games.|pixel art.|weird experiments.|things I can't code yet.">games.</span></p>
+          <p class="intro">Hi! I'm Peter, I like coding and I'm a little bit weird. This is where I write down what I build and break.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section wrap" aria-labelledby="latest">
+      <div class="section-head">
+        <h2 id="latest">Latest posts</h2>
+        <a href="/blog/">All posts</a>
+      </div>
+      <ul class="posts" data-posts="5">
+        <li><a class="post" href="/blog/2026-02-18-claude-code.html" lang="pl"><div class="post-body"><h3 class="post-title">Claude Code - mój nowy pomocnik w programowaniu</h3></div></a></li>
       </ul>
-    </nav>
+    </section>
+  </main>
 
-    <main>
-      <section class="box hero">
-        <h2>Hi!</h2>
-        <p>Hewwo! I'm Peter, I like coding and I'm a little bit weird.</p>
-      </section>
-
-      <section class="box">
-        <h2 class="section-title">Latest</h2>
-        <div class="stuff-grid">
-
-          <a href="/stuff/ai-music/" class="stuff-card">
-            <div class="thumb">
-              <div class="placeholder">🎵</div>
-            </div>
-            <h3>Placeholder</h3>
-            <p class="date">Long time ago</p>
-            <p class="desc">I need to remake this website</p>
-          </a>
-
-        </div>
-
-        <div style="text-align: center; margin-top: 24px;">
-          <a href="/stuff.html" class="btn">Everything</a>
-        </div>
-      </section>
-    </main>
-
-    <footer class="box site-footer">
+  <footer class="site-footer">
+    <div class="wrap">
       <p>&copy; 2026 PixelInventor</p>
       <ul>
         <li><a href="https://github.com/psekiewicz">GitHub</a></li>
       </ul>
-    </footer>
-
-  </div>
+    </div>
+  </footer>
 </body>
 </html>
