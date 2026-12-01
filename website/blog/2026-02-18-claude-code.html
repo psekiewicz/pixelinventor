@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#100c2a">
+  <meta name="color-scheme" content="light dark">
   <title>Claude Code - mój nowy pomocnik w programowaniu - Blog PixelInventor</title>
   <meta name="description" content="Jak Claude Code pomaga mi rozwijać stronę PixelInventor prosto z terminala? Opowiadam o moich doświadczeniach z tym narzędziem AI.">
   <meta name="keywords" content="Claude Code, AI, programowanie, narzędzia programistyczne, terminal, CLI, sztuczna inteligencja">
@@ -23,7 +23,8 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>try{var t=localStorage.getItem("px-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
   <link rel="stylesheet" href="/css/style.css">
   <script src="/js/main.js" defer></script>
 </head>
@@ -32,37 +33,36 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="site-header">
-    <div class="wrap">
-      <a class="brand" href="/">pixelinventor</a>
-      <nav class="site-nav" aria-label="Main">
-        <ul>
+    <a class="brand" href="/" aria-label="PixelInventor, home"><svg viewBox="0 0 5 7" aria-hidden="true" shape-rendering="crispEdges"><rect x="0" y="0" width="1" height="1"/><rect x="1" y="0" width="1" height="1"/><rect x="2" y="0" width="1" height="1"/><rect x="3" y="0" width="1" height="1"/><rect x="0" y="1" width="1" height="1"/><rect x="4" y="1" width="1" height="1"/><rect x="0" y="2" width="1" height="1"/><rect x="4" y="2" width="1" height="1"/><rect x="0" y="3" width="1" height="1"/><rect x="1" y="3" width="1" height="1"/><rect x="2" y="3" width="1" height="1"/><rect x="3" y="3" width="1" height="1"/><rect x="0" y="4" width="1" height="1"/><rect x="0" y="5" width="1" height="1"/><rect x="0" y="6" width="1" height="1"/></svg><span>pixelinventor</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
           <li><a href="/blog/" aria-current="page">Blog</a></li>
           <li><a href="/stuff.html">Projects</a></li>
           <li><a href="/about.html">About</a></li>
-        </ul>
-      </nav>
-    </div>
+      </ul>
+    </nav>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+    <a class="hdr-cta" href="https://github.com/psekiewicz">GitHub</a>
   </header>
 
-  <main id="main">
-    <div class="wrap">
-      <a class="back" href="/blog/">&larr; All posts</a>
-      <article lang="pl">
-        <header class="article-head">
-          <h1>Claude Code - mój nowy pomocnik w programowaniu</h1>
-          <p class="post-meta">
-            <time datetime="2026-02-18">18 lutego 2026</time>
-            <span class="tag">Claude Code</span>
-            <span class="tag">AI</span>
-            <span class="tag">Programowanie</span>
-            <span class="tag">Narzędzia</span>
-          </p>
-        </header>
-        <figure class="article-cover">
-          <img src="/img/blog/claude-code-cat.svg" alt="Pixel art kotek programista z Claude Code" width="512" height="512">
-        </figure>
-        <div class="prose">
-          <p>Pamiętacie mój pierwszy wpis o tym, jak stworzyłem tę stronę z pomocą Claude 3.7? Od tamtego czasu sporo się zmieniło! Odkryłem coś, co przeniosło moją pracę na zupełnie nowy poziom - <strong>Claude Code</strong>. To narzędzie, które działa bezpośrednio w terminalu i pomaga mi programować jak prawdziwy profesjonalista.</p>
+  <div class="ruler" aria-hidden="true"><div class="ruler-mark" id="ruler-mark"><span>000%</span></div></div>
+
+  <main id="main" class="frame">
+    <a class="back label" href="/blog/">&larr; All posts</a>
+    <article lang="pl">
+      <header class="article-head">
+        <h1>Claude Code - mój nowy pomocnik w programowaniu</h1>
+      </header>
+      <dl class="meta-strip">
+        <div><dt>Data</dt><dd><time datetime="2026-02-18">18 lutego 2026</time></dd></div>
+        <div><dt>Język</dt><dd>Polski</dd></div>
+        <div><dt>Tagi</dt><dd><span class="chips"><span class="chip">Claude Code</span><span class="chip">AI</span><span class="chip">Programowanie</span><span class="chip">Narzędzia</span></span></dd></div>
+      </dl>
+      <figure class="article-cover">
+        <img src="/img/blog/claude-code-cat.svg" alt="Pixel art kotek programista z Claude Code" width="512" height="512">
+      </figure>
+      <div class="prose">          <p>Pamiętacie mój pierwszy wpis o tym, jak stworzyłem tę stronę z pomocą Claude 3.7? Od tamtego czasu sporo się zmieniło! Odkryłem coś, co przeniosło moją pracę na zupełnie nowy poziom - <strong>Claude Code</strong>. To narzędzie, które działa bezpośrednio w terminalu i pomaga mi programować jak prawdziwy profesjonalista.</p>
 
           <h3>Czym jest Claude Code?</h3>
           <p>Claude Code to narzędzie od Anthropic, które działa w wierszu poleceń (terminalu). Zamiast kopiować kod z przeglądarki i wklejać go do edytora, mogę po prostu rozmawiać z AI prosto z terminala. Claude Code widzi moje pliki, rozumie strukturę projektu i może bezpośrednio edytować kod. To jak mieć doświadczonego programistę siedzącego obok mnie i patrzącego na ten sam ekran!</p>
@@ -100,13 +100,12 @@
           <p>Claude Code to dla mnie game-changer. Dzięki niemu mogę skupić się na tym, co chcę stworzyć, zamiast zmagać się z tym, jak to zrobić technicznie. To idealny kompan dla każdego, kto uczy się programowania i chce tworzyć fajne projekty. Jeśli już próbowaliście pracy z AI w przeglądarce, to Claude Code to następny poziom - zdecydowanie polecam spróbować!</p>
 
           <p><em>A Wy używacie jakichś narzędzi AI do programowania? Może też macie doświadczenia z Claude Code? Dajcie znać, jestem ciekaw Waszych opinii!</em></p>
-        </div>
-      </article>
-    </div>
+      </div>
+    </article>
   </main>
 
   <footer class="site-footer">
-    <div class="wrap">
+    <div class="inner label">
       <p>&copy; 2026 PixelInventor</p>
       <ul>
         <li><a href="https://github.com/psekiewicz">GitHub</a></li>

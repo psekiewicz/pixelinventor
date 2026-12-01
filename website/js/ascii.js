@@ -1,10 +1,20 @@
-/* PixelInventor ascii engine: wordmark made of a 5x7 pixel font, plus post thumbnails. No dependencies. */
+/* PixelInventor ascii engine: pixel-font wordmark, drifting ascii rings, post tiles. No dependencies. */
 (function () {
   "use strict";
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var MONO = '"Martian Mono", ui-monospace, Menlo, Consolas, monospace';
-  var YELLOW = "#ffd23f", SOFT = "#fff1a8", LILAC = "#a99bff";
+  var MONO = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
+  var redraw = [];                                         // callbacks to run when the theme changes
+
+  /* ---------- theme colours come from CSS so light and dark both work ---------- */
+  var C = { ink: "#121218", paper: "#eceef1", accent: "#ff4d1f", dim: "#585c6d" };
+  function readTheme() {
+    var cs = getComputedStyle(document.documentElement);
+    ["ink", "paper", "accent", "dim"].forEach(function (k) { C[k] = cs.getPropertyValue("--" + k).trim() || C[k]; });
+    redraw.forEach(function (f) { f(); });
+  }
+  window.addEventListener("pxtheme", readTheme);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { setTimeout(readTheme, 0); });
 
   /* ---------- 5x7 pixel font (only the letters this site spells) ---------- */
   var FONT = {
@@ -24,7 +34,7 @@
 
   function lineWidth(s) { return s.length * 6 - 1; }
 
-  /* ---------- wordmark ---------- */
+  /* ---------- wordmark: solid ink pixels with tiny 0/1 digits inside ---------- */
   function wordmark(cv) {
     var lines = (cv.getAttribute("data-text") || "PIXEL|INVENTOR").split("|");
     var note = cv.getAttribute("data-note") ? document.querySelector(cv.getAttribute("data-note")) : null;
@@ -51,11 +61,10 @@
       cv.style.width = W + "px";
       cv.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = "700 " + Math.max(8, Math.round(cw / 0.6)) + "px " + MONO;
+      ctx.font = "600 " + Math.max(8, Math.round(cw / 0.6)) + "px " + MONO;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      // lit map at cell resolution
       var cols = widest * bc, rows = rowsPx * br;
       var lit = [];
       for (var r = 0; r < rows; r++) lit.push(new Array(cols).fill(false));
@@ -88,15 +97,14 @@
           ch: Math.random() < 0.5 ? "0" : "1"
         });
       }
-
-      layoutNote(bc, cw, ch, br);
+      layoutNote(bc, br);
       if (reduced) settle();
     }
 
-    function layoutNote(bc, cw_, ch_, br) {
+    function layoutNote(bc, br) {
       if (!note) return;
-      var left = (lineWidth(lines[0]) + 2) * bc * cw_;
-      var height = 7 * br * ch_;
+      var left = (lineWidth(lines[0]) + 2) * bc * cw;
+      var height = 7 * br * ch;
       if (lines.length > 1 && W - left >= 340 && height >= 130) {
         note.classList.add("is-overlay");
         note.style.left = left + "px";
@@ -116,7 +124,7 @@
     function draw(now) {
       var t = now - t0;
       ctx.clearRect(0, 0, W, H);
-      var sweep = ((t - 2600) % 9000) / 9000;            // a bright band crosses the word every 9s
+      var sweep = ((t - 2600) % 9000) / 9000;            // an accent band crosses the word every 9s
       var band = sweep >= 0 && t > 2600 ? sweep * (W + H) * 1.3 - H * 0.3 : -999;
       var R = 120;
       for (var i = 0; i < parts.length; i++) {
@@ -135,16 +143,19 @@
         }
         var off = Math.abs(p.x - p.hx) + Math.abs(p.y - p.hy);
         var inBand = Math.abs((p.hx + p.hy * 0.6) - band) < 38;
-        var chr = p.edge && off < 3 ? "#" : p.ch;
-        if (off < 6) {                                      // faint solid mass so letters read as shapes
-          ctx.fillStyle = inBand ? "rgba(255,255,255,0.3)" : "rgba(255,210,63,0.2)";
-          ctx.fillRect(p.x - cw / 2, p.y - ch / 2, cw, ch);
+        if (off < 6) {                                      // settled: a solid ink cell with a paper digit
+          ctx.fillStyle = inBand ? C.accent : C.ink;
+          ctx.fillRect(p.x - cw / 2, p.y - ch / 2, cw + 0.6, ch + 0.6);
+          ctx.fillStyle = inBand ? "#121218" : C.paper;
+          ctx.globalAlpha = p.edge ? 0.55 : 0.9;
+          ctx.fillText(p.edge ? "#" : p.ch, p.x, p.y);
+        } else {                                            // loose: a bare accent digit
+          ctx.fillStyle = C.ink;
+          ctx.globalAlpha = 0.85;
+          ctx.fillText(p.ch, p.x, p.y);
         }
-        ctx.fillStyle = inBand ? "#ffffff" : off > 5 ? LILAC : p.edge ? SOFT : YELLOW;
-        ctx.globalAlpha = off > 5 ? 0.8 : 1;
-        ctx.fillText(chr, p.x, p.y);
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
     }
 
     function loop(now) {
@@ -164,6 +175,7 @@
 
     build();
     t0 = performance.now();
+    redraw.push(function () { if (reduced) settle(); });
     if (reduced) { settle(); }
     else {
       cv.addEventListener("pointermove", function (e) {
@@ -183,37 +195,110 @@
     window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(rebuild, 150); });
   }
 
-  /* ---------- thumbnails: tiny procedural ascii scenes, one per post ---------- */
+  /* ---------- rings: concentric circles of characters drifting behind the hero ---------- */
+  function rings(cv) {
+    var ctx = cv.getContext("2d");
+    var W = 0, H = 0, dpr = 1, last = 0, running = false, visible = true;
+    var mouse = { x: -9999, y: -9999 };
+    var glyphs = ".:+o";
+
+    function size() {
+      W = cv.clientWidth; H = cv.clientHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = W * dpr; cv.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = "500 12px " + MONO;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      draw(0);
+    }
+
+    function draw(ms) {
+      var t = ms / 1000;
+      ctx.clearRect(0, 0, W, H);
+      var cx = W * 0.62, cy = H * 0.46;
+      var reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
+      ctx.fillStyle = C.dim;
+      for (var k = 1; k * 64 < reach + 64; k++) {
+        var r0 = k * 64, step = 15;
+        var n = Math.max(12, Math.floor((2 * Math.PI * r0) / step));
+        var spin = (k % 2 ? 1 : -1) * t * 0.06 / (k * 0.6);
+        for (var i = 0; i < n; i++) {
+          var a = (i / n) * Math.PI * 2 + spin;
+          var r = r0 + Math.sin(t * 0.8 - k * 0.7 + i * 0.05) * 2.5;
+          var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          var d = Math.hypot(x - mouse.x, y - mouse.y);
+          var near = d < 140 ? 1 - d / 140 : 0;
+          ctx.globalAlpha = 0.22 + near * 0.6;
+          ctx.fillText(near > 0.5 ? "o" : glyphs.charAt((i + k) % glyphs.length), x, y);
+        }
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function loop(now) {
+      if (!running) return;
+      if (now - last > 50) { last = now; draw(now); }
+      requestAnimationFrame(loop);
+    }
+    function start() { if (running || reduced || !visible || document.hidden) return; running = true; requestAnimationFrame(loop); }
+    function stop() { running = false; }
+
+    size();
+    redraw.push(function () { draw(performance.now()); });
+    if (!reduced) {
+      var host = cv.parentElement;
+      host.addEventListener("pointermove", function (e) {
+        var r = cv.getBoundingClientRect();
+        mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+      }, { passive: true });
+      host.addEventListener("pointerleave", function () { mouse.x = mouse.y = -9999; });
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (e) { visible = e[0].isIntersecting; visible ? start() : stop(); }).observe(cv);
+      }
+      document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
+      start();
+    }
+    var timer;
+    window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(size, 150); });
+  }
+
+  /* ---------- post tiles: a coloured tile with a tiny procedural ascii scene ---------- */
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  var TILES = ["#ff8a5c", "#ffd23f", "#6ee7a8", "#7fa2ff", "#ff8fc7"];
 
   function thumb(cv) {
     var seed = hash(cv.getAttribute("data-seed") || "x");
-    var kind = seed % 3, warm = (seed >> 3) % 2 === 0;
+    var kind = seed % 3;
     var ctx = cv.getContext("2d");
-    var w = cv.clientWidth || 176, h = cv.clientHeight || 110;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = w * dpr; cv.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var cw = 8, ch = 13, cols = Math.ceil(w / cw), rows = Math.ceil(h / ch);
-    ctx.font = "13px " + MONO;
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "center";
-    var ramp = " .:-=+*#%@";
-    var base = warm ? "255,210,63" : "169,155,255";
-    var raf = 0;
+    var w = 0, h = 0, cols = 0, rows = 0, raf = 0, start = 0;
+    var cw = 8, ch = 13, ramp = " .:-=+*#%@";
+    cv.parentElement.style.background = TILES[(seed >>> 4) % TILES.length];
+
+    function layout() {
+      w = cv.clientWidth || 300; h = cv.clientHeight || 150;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = w * dpr; cv.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(w / cw); rows = Math.ceil(h / ch);
+      ctx.font = "500 13px " + MONO;
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      frame(2);
+    }
 
     function value(x, y, t) {
       if (kind === 0) {                                   // waves
-        return (Math.sin(x * 0.32 + t) + Math.sin(y * 0.55 - t * 0.7) + Math.sin((x + y) * 0.18 + t * 1.3) + 3) / 6;
+        return (Math.sin(x * 0.28 + t) + Math.sin(y * 0.55 - t * 0.7) + Math.sin((x + y) * 0.16 + t * 1.3) + 3) / 6;
       }
-      if (kind === 1) {                                   // rain
+      if (kind === 1) {                                   // binary rain
         var s = ((x * 2654435761 + seed) >>> 0) % 997 / 997;
         var head = ((t * (0.7 + s * 1.4) + s * 40) % (rows + 10)) - 5;
         var d = head - y;
-        return d >= 0 && d < 7 ? 1 - d / 7 : 0.04;
+        return d >= 0 && d < 7 ? 1 - d / 7 : 0.05;
       }
       var dx = x - cols / 2, dy = (y - rows / 2) * 1.7;   // ripple
-      return (Math.sin(Math.sqrt(dx * dx + dy * dy) * 0.9 - t * 2) + 1) / 2;
+      return (Math.sin(Math.sqrt(dx * dx + dy * dy) * 0.8 - t * 2) + 1) / 2;
     }
 
     function frame(t) {
@@ -222,18 +307,16 @@
         var v = value(x, y, t);
         var i = Math.min(ramp.length - 1, Math.floor(v * ramp.length));
         if (i < 1) continue;
-        if (kind === 1 && v > 0.9) { ctx.fillStyle = "#ffffff"; }
-        else ctx.fillStyle = "rgba(" + base + "," + (0.18 + v * 0.8).toFixed(2) + ")";
+        ctx.fillStyle = "rgba(18,18,24," + (0.2 + v * 0.75).toFixed(2) + ")";
         ctx.fillText(kind === 1 ? ((x + y + (t | 0)) & 1 ? "1" : "0") : ramp.charAt(i), x * cw + cw / 2, y * ch + ch / 2);
       }
     }
 
-    var start = 0;
     function tick(now) { frame((now - start) / 1000 + 2); raf = requestAnimationFrame(tick); }
     function play() { if (reduced || raf) return; start = performance.now(); raf = requestAnimationFrame(tick); }
     function pause() { cancelAnimationFrame(raf); raf = 0; frame(2); }
 
-    frame(2);
+    layout();
     var host = cv.closest(".post");
     if (host && !reduced) {
       host.addEventListener("mouseenter", play);
@@ -241,6 +324,8 @@
       host.addEventListener("focus", play);
       host.addEventListener("blur", pause);
     }
+    var timer;
+    window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(layout, 150); });
   }
 
   function thumbs(root) {
@@ -252,8 +337,11 @@
   window.PX = { thumbs: thumbs };
 
   function init() {
+    readTheme();
     var wm = document.getElementById("wordmark");
     if (wm) wordmark(wm);
+    var rg = document.getElementById("rings");
+    if (rg) rings(rg);
     thumbs(document);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
