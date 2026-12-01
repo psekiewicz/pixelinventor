@@ -5,3 +5,4 @@ compose
 **/node_modules
 README.md
 .env
+dist

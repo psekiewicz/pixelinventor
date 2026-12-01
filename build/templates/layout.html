@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#15120f">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <link rel="canonical" href="{{canonical}}">
+  <link rel="alternate" type="application/rss+xml" title="{{site_name}}" href="/rss.xml">
+{{head_extra}}  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=Unbounded:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+{{scripts}}
+</head>
+<body data-field="{{field}}">
+{{pre}}  <canvas id="field" aria-hidden="true"></canvas>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="/">{{site_name}}</a>
+    <nav class="site-nav" aria-label="Main">
+      <ul>
+        {{nav}}
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main" class="frame">
+{{main}}
+  </main>
+
+  <footer class="site-footer">
+    <p>&copy; {{year}} {{site_name}}</p>
+    <ul>
+      <li><a href="{{github}}">GitHub</a></li>
+      <li><a href="/rss.xml">RSS</a></li>
+    </ul>
+  </footer>
+</body>
+</html>
