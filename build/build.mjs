@@ -1,6 +1,7 @@
 // PixelInventor static site build.
 // Reads content/**.md + content/site.json, renders build/templates/*.html, writes dist/.
 // Adding a post or project = adding one Markdown file. Nothing else to edit.
+// All visible words come from content/ (site.json, about.md, posts, projects); templates contain none.
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync, existsSync } from "node:fs";
 import { join, dirname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +22,6 @@ const fail = (file, msg) => errors.push(`${file}: ${msg}`);
 /* ---------- helpers ---------- */
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const pad3 = (n) => String(n).padStart(3, "0");
 
 const templateCache = {};
 function tpl(name, vars = {}) {
@@ -36,9 +36,7 @@ function parseValue(raw) {
   const v = raw.trim();
   if (v === "true") return true;
   if (v === "false") return false;
-  if (v.startsWith("[") && v.endsWith("]")) {
-    return v.slice(1, -1).split(",").map((s) => parseValue(s)).filter((s) => s !== "");
-  }
+  if (v.startsWith("[") && v.endsWith("]")) return v.slice(1, -1).split(",").map((s) => parseValue(s)).filter((s) => s !== "");
   if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) return v.slice(1, -1);
   return v;
 }
@@ -56,14 +54,12 @@ function parseFront(text, file) {
   return { data, body: m[2] };
 }
 
-function plainText(html) { return html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim(); }
+const plainText = (html) => html.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
 
 function fmtDate(iso, lang) {
   try { return new Date(iso + "T12:00:00Z").toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }); }
   catch { return iso; }
 }
-
-const LANGS = { pl: "Polski", en: "English", de: "Deutsch", fr: "Français", es: "Español" };
 
 function load(kind, urlOf, { needDate }) {
   const dir = join(CONTENT, kind);
@@ -83,14 +79,15 @@ function load(kind, urlOf, { needDate }) {
     items.push({
       slug, lang, html,
       title: String(data.title || slug),
+      pageTitle: String(data.pageTitle || data.title || slug),
       date: data.date ? String(data.date) : "",
-      dateLabel: data.date ? fmtDate(String(data.date), lang) : "",
+      // what the reader sees as the date: dateText wins (free text like "A long time ago"), else a formatted date
+      dateLabel: data.dateText ? String(data.dateText) : data.date ? fmtDate(String(data.date), lang) : "",
+      metaText: data.metaText ? String(data.metaText) : "",
       tags: Array.isArray(data.tags) ? data.tags.map(String) : [],
-      status: data.status ? String(data.status) : "",
       link: data.link || "", repo: data.repo || "",
       cover: data.cover || "", coverAlt: data.coverAlt || "",
       excerpt: String(data.excerpt || (text.length > 170 ? text.slice(0, 167).replace(/\s+\S*$/, "") + "..." : text)),
-      minutes: Math.max(1, Math.round(text.split(/\s+/).length / 200)),
       url: urlOf(slug),
     });
   }
@@ -102,8 +99,7 @@ function load(kind, urlOf, { needDate }) {
 const posts = load("posts", (s) => `/blog/${s}.html`, { needDate: true });
 const projects = load("projects", (s) => `/stuff/${s}/`, { needDate: false });
 
-posts.sort((a, b) => (a.date < b.date ? -1 : 1));          // oldest first: numbers follow publication order
-posts.forEach((p, i) => { p.number = i + 1; });
+posts.sort((a, b) => (a.date < b.date ? -1 : 1));          // oldest first, so neighbours are easy to find
 const newestPosts = [...posts].reverse();
 projects.sort((a, b) => (b.date || "").localeCompare(a.date || "") || a.title.localeCompare(b.title));
 
@@ -117,27 +113,32 @@ if (errors.length) {
 
 /* ---------- partials ---------- */
 
-const chips = (tags) => tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("");
+const tagWords = (tags) => tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("");
+const langAttr = (p) => (p.lang !== site.lang ? ` lang="${esc(p.lang)}"` : "");
+const dateHtml = (p) => (p.date ? `<time datetime="${p.date}">${esc(p.dateLabel)}</time>` : esc(p.dateLabel));
 
-const postCard = (p) => tpl("card-post", {
-  tags: esc(p.tags.join("|")), url: p.url,
-  langAttr: p.lang !== site.lang ? ` lang="${esc(p.lang)}"` : "",
-  number: pad3(p.number), date: p.date, dateLabel: esc(p.dateLabel), slug: esc(p.slug),
-  title: esc(p.title), excerpt: esc(p.excerpt), chips: chips(p.tags),
+const row = (p) => tpl("row", {
+  tags: esc(p.tags.join("|")), url: p.url, langAttr: langAttr(p),
+  date: dateHtml(p), title: esc(p.title), tagWords: tagWords(p.tags),
 });
 
-const projectCard = (p) => tpl("card-project", {
-  url: p.url, status: esc(p.status || "Project"),
-  dateHtml: p.date ? `<time datetime="${p.date}">${esc(p.dateLabel)}</time>` : "",
-  slug: esc(p.slug), title: esc(p.title), excerpt: esc(p.excerpt),
+const feature = (p) => tpl("feature", {
+  url: p.url, langAttr: langAttr(p), date: dateHtml(p), title: esc(p.title), excerpt: esc(p.excerpt),
+  cover: p.cover ? `<img class="feature-cover" src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" width="512" height="512">` : "",
+  tagWords: tagWords(p.tags),
 });
 
-// hatched empty cells finish the last row of the 3-column grid
-const fillers = (n) => '<li class="empty-cell" aria-hidden="true"></li>'.repeat((3 - (n % 3)) % 3);
-const cardList = (items, card, attrs = "") => `<ul class="posts"${attrs}>\n${items.map(card).join("\n")}\n${fillers(items.length)}\n</ul>`;
+const entry = (p) => tpl("entry", {
+  url: p.url, title: esc(p.title), date: dateHtml(p), excerpt: esc(p.excerpt),
+  cover: p.cover ? `<img class="entry-cover" src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" width="512" height="512">` : "",
+});
 
-const nav = (cur) => site.nav.map((n) => `<li><a href="${esc(n.href)}"${n.key === cur ? ' aria-current="page"' : ""}>${esc(n.label)}</a></li>`).join("\n          ");
+const byYear = (items) => {
+  const years = [...new Set(items.map((p) => p.date.slice(0, 4)))];
+  return years.map((y) => `<section class="year"><h2>${y}</h2><ul class="index">\n${items.filter((p) => p.date.startsWith(y)).map(row).join("\n")}\n</ul></section>`).join("\n");
+};
 
+const nav = (cur) => site.nav.map((n) => `<li><a href="${esc(n.href)}"${n.key === cur ? ' aria-current="page"' : ""}>${esc(n.label)}</a></li>`).join("\n        ");
 const SCRIPTS = (extra = []) => ["/js/field.js", ...extra, "/js/main.js"].map((s) => `  <script src="${s}" defer></script>`).join("\n");
 
 function layout({ title, description, path, cur = "", field = "calm", main, ascii = false, headExtra = "", pre = "", lang = site.lang }) {
@@ -146,7 +147,7 @@ function layout({ title, description, path, cur = "", field = "calm", main, asci
     lang, title: esc(fullTitle), description: esc(description || site.description),
     canonical: esc(site.url + path), site_name: esc(site.name), head_extra: headExtra,
     scripts: SCRIPTS(ascii ? ["/js/ascii.js"] : []), field, pre, nav: nav(cur),
-    github: esc(site.github), main, year: new Date().getFullYear(),
+    github: esc(site.github), year: new Date().getFullYear(), main,
   });
 }
 
@@ -161,45 +162,36 @@ function write(rel, html) {
 rmSync(DIST, { recursive: true, force: true });
 cpSync(STATIC, DIST, { recursive: true });
 
-// home
-const nLatestPosts = site.hero.latestPosts ?? 6, nLatestProjects = site.hero.latestProjects ?? 3;
-const latestPosts = newestPosts.slice(0, nLatestPosts);
-const latestProjects = projects.slice(0, nLatestProjects);
+// home: the original greeting, then the newest post as a featured entry and a compact index of the rest
+const latest = [...newestPosts.map((p) => ({ ...p, kind: "post" })), ...projects.map((p) => ({ ...p, kind: "project" }))];
+const [first, ...rest] = latest;
+const featured = first && first.kind === "post" ? first : null;
+const indexRows = (featured ? rest : latest).slice(0, Math.max(0, (site.home.latest ?? 6) - (featured ? 1 : 0)));
 write("index.html", layout({
-  title: site.name, path: "/", field: "plasma", ascii: true,
+  title: site.name, path: "/", cur: "home", field: "plasma", ascii: true,
   main: tpl("home", {
-    typed: esc(site.hero.typed.join("|")), typedFirst: esc(site.hero.typed[0]), intro: esc(site.hero.intro),
-    site_name: esc(site.name), blogHref: "/blog/", projectsHref: "/stuff.html",
-    postsSection: latestPosts.length
-      ? `<div class="bar"><h2>Latest posts</h2><a href="/blog/">All posts &#8599;</a></div>\n${cardList(latestPosts, postCard)}` : "",
-    projectsSection: latestProjects.length
-      ? `<div class="bar"><h2>Projects</h2><a href="/stuff.html">All projects &#8599;</a></div>\n${cardList(latestProjects, projectCard)}` : "",
+    site_name: esc(site.name), tagline: esc(site.home.tagline), heading: esc(site.home.heading), text: esc(site.home.text),
+    latestTitle: esc(site.home.latestTitle),
+    feature: featured ? feature(featured) : "",
+    index: indexRows.length ? `<ul class="index">\n${indexRows.map(row).join("\n")}\n</ul>` : "",
+    more: `<a class="more" href="${esc(site.home.moreHref)}">${esc(site.home.moreLabel)}</a>`,
   }),
 }));
 
-// blog index
+// blog index, grouped by year
 write("blog/index.html", layout({
-  title: site.pages.blog.title, description: site.pages.blog.lead, path: "/blog/", cur: "blog", field: "rain", ascii: true,
+  title: site.pages.blog.title, path: "/blog/", cur: "blog", field: "rain",
   main: tpl("list", {
-    title: esc(site.pages.blog.title), lead: esc(site.pages.blog.lead),
-    filters: '<div class="filters" id="filters" role="group" aria-label="Filter posts by tag" hidden></div>\n<p class="sr-only" id="filter-status" aria-live="polite"></p>',
-    list: posts.length ? cardList(newestPosts, postCard, " data-filterable") : '<p class="empty">No posts yet.</p>',
+    title: esc(site.pages.blog.title),
+    filters: '<div class="filters" id="filters" role="group" hidden></div>',
+    list: posts.length ? `<div data-filterable>${byYear(newestPosts)}</div>` : "",
   }),
 }));
 
-// posts (with older/newer links generated from neighbours)
+// posts
 for (const p of posts) {
-  const older = posts[p.number - 2], newer = posts[p.number];
-  const cell = (q, label, cls) => q
-    ? `<a class="${cls}" href="${q.url}"><span class="label">${label}</span><span class="post-nav-title">${esc(q.title)}</span></a>` : `<span class="${cls} is-empty" aria-hidden="true"></span>`;
-  const cover = p.cover
-    ? `<figure class="article-cover"><img src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" width="512" height="512"></figure>` : "";
-  const meta = [
-    `<div><dt>Date</dt><dd><time datetime="${p.date}">${esc(p.dateLabel)}</time></dd></div>`,
-    `<div><dt>Language</dt><dd>${esc(LANGS[p.lang] || p.lang)}</dd></div>`,
-    `<div><dt>Reading time</dt><dd>${p.minutes} min</dd></div>`,
-    p.tags.length ? `<div><dt>Tags</dt><dd><span class="chips">${chips(p.tags)}</span></dd></div>` : "",
-  ].join("\n        ");
+  const i = posts.indexOf(p), older = posts[i - 1], newer = posts[i + 1];
+  const link = (q, cls) => (q ? `<a class="${cls}" href="${q.url}"${langAttr(q)}>${esc(q.title)}</a>` : "");
   const url = site.url + p.url;
   const head = [
     `<meta name="author" content="${esc(site.author || site.name)}">`,
@@ -213,33 +205,27 @@ for (const p of posts) {
     title: p.title, description: p.excerpt, path: p.url, cur: "blog", field: "calm", headExtra: head,
     pre: '  <div id="progress" aria-hidden="true"></div>\n',
     main: tpl("post", {
-      lang: esc(p.lang), title: esc(p.title), meta, cover, body: p.html,
-      older: cell(older, "Older", "post-nav-cell"), newer: cell(newer, "Newer", "post-nav-cell is-newer"),
+      back: esc(site.pages.backPost), backHref: "/", lang: esc(p.lang), title: esc(p.title), date: dateHtml(p), tagWords: tagWords(p.tags),
+      cover: p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="${esc(p.coverAlt)}" width="512" height="512">` : "",
+      body: p.html, older: link(older, "post-nav-link"), newer: link(newer, "post-nav-link is-newer"),
     }),
   }));
 }
 
 // projects index + pages
 write("stuff.html", layout({
-  title: site.pages.projects.title, description: site.pages.projects.lead, path: "/stuff.html", cur: "projects", field: "lattice", ascii: true,
-  main: tpl("list", {
-    title: esc(site.pages.projects.title), lead: esc(site.pages.projects.lead), filters: "",
-    list: projects.length ? cardList(projects, projectCard) : '<p class="empty">No projects yet.</p>',
-  }),
+  title: site.pages.projects.title, path: "/stuff.html", cur: "projects", field: "lattice",
+  main: tpl("projects", { title: esc(site.pages.projects.title), list: projects.length ? `<ul class="entries">\n${projects.map(entry).join("\n")}\n</ul>` : "" }),
 }));
 
 for (const p of projects) {
-  const links = [p.link && `<a href="${esc(p.link)}">Open</a>`, p.repo && `<a href="${esc(p.repo)}">Source</a>`].filter(Boolean).join(" ");
-  const meta = [
-    p.status ? `<div><dt>Status</dt><dd>${esc(p.status)}</dd></div>` : "",
-    p.date ? `<div><dt>Date</dt><dd><time datetime="${p.date}">${esc(p.dateLabel)}</time></dd></div>` : "",
-    links ? `<div><dt>Links</dt><dd>${links}</dd></div>` : "",
-  ].filter(Boolean).join("\n        ");
+  const links = [p.link && `<a href="${esc(p.link)}">${esc(p.link)}</a>`, p.repo && `<a href="${esc(p.repo)}">${esc(p.repo)}</a>`].filter(Boolean).join(" ");
   write(`stuff/${p.slug}/index.html`, layout({
-    title: p.title, description: p.excerpt, path: p.url, cur: "projects", field: "calm",
+    title: p.pageTitle, description: p.excerpt, path: p.url, cur: "projects", field: "calm",
     main: tpl("project", {
-      title: esc(p.title), lead: esc(p.excerpt), lang: esc(p.lang),
-      meta: meta ? `<dl class="meta-strip">\n        ${meta}\n      </dl>` : "", body: p.html,
+      back: esc(site.pages.backProject), backHref: "/stuff.html", lang: esc(p.lang), title: esc(p.pageTitle),
+      meta: [p.metaText && esc(p.metaText), links].filter(Boolean).join(" ") ? `<p class="meta">${[p.metaText && esc(p.metaText), links].filter(Boolean).join(" ")}</p>` : "",
+      body: p.html,
     }),
   }));
 }
@@ -247,21 +233,21 @@ for (const p of projects) {
 // about
 if (about) {
   write("about.html", layout({
-    title: about.data.title || "About", description: about.data.lead, path: "/about.html", cur: "about",
-    main: tpl("page", { title: esc(about.data.title || "About"), lead: about.data.lead ? `<p class="page-lead">${esc(about.data.lead)}</p>` : "", body: marked.parse(about.body, { gfm: true }) }),
+    title: about.data.title || "About", path: "/about.html", cur: "about",
+    main: tpl("page", { title: esc(about.data.title || "About"), body: marked.parse(about.body, { gfm: true }) }),
   }));
 }
 
 // 404
 write("404.html", layout({
-  title: site.pages.notFound.title, description: "Page not found.", path: "/404.html", field: "glitch", ascii: true,
+  title: site.pages.notFound.title, path: "/404.html", field: "glitch", ascii: true,
   main: tpl("notfound", { text: esc(site.pages.notFound.text), cta: esc(site.pages.notFound.cta) }),
 }));
 
 // data + feeds
-write("posts.json", JSON.stringify(newestPosts.map(({ slug, url, title, date, lang, tags, excerpt, number }) => ({ slug, url, title, date, lang, tags, excerpt, number })), null, 2) + "\n");
+write("posts.json", JSON.stringify(newestPosts.map(({ slug, url, title, date, lang, tags, excerpt }) => ({ slug, url, title, date, lang, tags, excerpt })), null, 2) + "\n");
 
-const xml = (s) => esc(s);
+const xml = esc;
 write("rss.xml", `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
 <title>${xml(site.name)}</title><link>${xml(site.url)}</link><description>${xml(site.description)}</description>

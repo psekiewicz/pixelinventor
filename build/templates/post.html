@@ -1,17 +1,13 @@
-    <a class="back label" href="/blog/">&larr; All posts</a>
+    <a class="back" href="{{backHref}}">&larr; {{back}}</a>
     <article lang="{{lang}}">
-      <header class="article-head">
-        <h1>{{title}}</h1>
-      </header>
-      <dl class="meta-strip">
-        {{meta}}
-      </dl>
+      <h1 class="article-title">{{title}}</h1>
+      <p class="meta">{{date}} {{tagWords}}</p>
       {{cover}}
       <div class="prose">
 {{body}}
       </div>
     </article>
-    <nav class="post-nav" aria-label="More posts">
+    <nav class="post-nav">
       {{older}}
       {{newer}}
     </nav>

@@ -1,9 +1,11 @@
 ---
-title: "Placeholder: AI music"
-status: Archived
-excerpt: I really need to rewrite this one. A long time ago.
+title: WTF?
+pageTitle: WTF
+dateText: A long time ago
+metaText: A long time ago · IDK
+excerpt: I really need to rewrite this. IS THIS CARD HARDCODED?
 ---
 
-This page used to be hardcoded into `stuff.html`. It now has a page of its own.
+First - I just realized that this article is HARDCODED INTO stuff.html WTF?
 
-I want to rewrite it properly after finishing about ten different projects.
+Anyways, I want to rewrite this website from scratch after finishing working on like 10 diffrent projects

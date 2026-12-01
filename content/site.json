@@ -1,23 +1,29 @@
 {
   "name": "PixelInventor",
   "url": "https://pixelinventor.com",
-  "description": "Games, pixel art and weird experiments by Peter. A blog about building things and breaking them.",
-  "author": "Peter",
+  "description": "Robię gry, pixel art i eksperymenty. Witaj w moim warsztacie.",
+  "author": "PixelInventor",
   "github": "https://github.com/psekiewicz",
   "nav": [
+    { "label": "Start", "href": "/", "key": "home" },
     { "label": "Blog", "href": "/blog/", "key": "blog" },
     { "label": "Projects", "href": "/stuff.html", "key": "projects" },
     { "label": "About", "href": "/about.html", "key": "about" }
   ],
-  "hero": {
-    "typed": ["games.", "pixel art.", "weird experiments.", "things I can't code yet."],
-    "intro": "Hi! I'm Peter, I like coding and I'm a little bit weird. This is where I write down what I build and break.",
-    "latestPosts": 6,
-    "latestProjects": 3
+  "home": {
+    "tagline": "I'm working on something...",
+    "heading": "Hi!",
+    "text": "Hewwo! I'm Peter, I like coding and I'm a little bit weird.",
+    "latestTitle": "Latest",
+    "moreLabel": "Everything",
+    "moreHref": "/blog/",
+    "latest": 6
   },
   "pages": {
-    "blog": { "title": "Blog", "lead": "Notes on what I build, what breaks, and what I'm learning." },
-    "projects": { "title": "Projects", "lead": "Games, pixel art, music and experiments." },
-    "notFound": { "title": "404", "text": "This page does not exist.", "cta": "Go to the homepage" }
+    "blog": { "title": "Blog" },
+    "projects": { "title": "Moy projects" },
+    "notFound": { "title": "404", "text": "This website does not exist.", "cta": "Visit a homepage" },
+    "backPost": "Wróć na start",
+    "backProject": "Wróć do rzeczy"
   }
 }

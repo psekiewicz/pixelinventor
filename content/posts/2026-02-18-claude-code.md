@@ -5,7 +5,7 @@ lang: pl
 tags: [Claude Code, AI, Programowanie, Narzędzia]
 cover: /img/blog/claude-code-cat.svg
 coverAlt: Pixel art kotek programista z Claude Code
-excerpt: Jak Claude Code pomaga mi rozwijać tę stronę prosto z terminala? Opowiadam o moich doświadczeniach z tym narzędziem.
+excerpt: Jak Claude Code pomaga mi rozwijać stronę PixelInventor prosto z terminala? Opowiadam o moich doświadczeniach z tym narzędziem AI.
 ---
 
 Pamiętacie mój pierwszy wpis o tym, jak stworzyłem tę stronę z pomocą Claude 3.7? Od tamtego czasu sporo się zmieniło! Odkryłem coś, co przeniosło moją pracę na zupełnie nowy poziom - **Claude Code**. To narzędzie, które działa bezpośrednio w terminalu i pomaga mi programować jak prawdziwy profesjonalista.

@@ -1,23 +1,17 @@
 ---
-title: About
-lead: Who I am and what I like building.
+title: O mnie
 ---
 
-Hi! I'm Peter, I like coding stuff (not like I can code). Hope you enjoy using my projects.
+(First time of not-using AI on this website and I managed to break the effect)
 
-I'm trying to learn way too much right now: Python (PySide6, Ableton), HTML/CSS/JS and maybe even Rust :3
+Hi! I'm Peter, I like coding stuff (not like I can code). Hope you enjoy using my projects
 
-Also check out [psekiewicz.github.io](https://psekiewicz.github.io).
+I'm trying to learn way to much rn: python (PySide6, Ableton, HTML/CSS/JS and maybe even Rust :3)
 
-### Timeline
+Also check out https://psekiewicz.github.io
 
-Empty for now.
+### Timeline (empty for now)
 
 ### Links
 
-- [GitHub](https://github.com/psekiewicz)
-- [psekiewicz.github.io](https://psekiewicz.github.io)
-
-### About this site
-
-This version of the site was designed and written together with Claude Code.
+[GitHub](https://github.com/psekiewicz)

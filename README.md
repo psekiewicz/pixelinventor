@@ -16,18 +16,19 @@ Wystarczy dodać **jeden plik** – listy, numeracja, RSS, sitemap i linki „st
 title: Tytuł wpisu
 date: 2026-03-01
 tags: [Gry, Pixel art]
-lang: pl                # opcjonalnie (domyślnie en)
-excerpt: Krótki opis.   # opcjonalnie (domyślnie początek tekstu)
-cover: /img/blog/okladka.svg   # opcjonalnie
-draft: true             # opcjonalnie: pomija wpis w buildzie
+lang: pl                       # opcjonalnie (domyślnie en)
+excerpt: Krótki opis.          # opcjonalnie (domyślnie początek tekstu)
+cover: /img/blog/okladka.svg   # opcjonalnie (obrazek na stronie głównej i we wpisie)
+coverAlt: Opis obrazka         # opcjonalnie
+draft: true                    # opcjonalnie: pomija wpis w buildzie
 ---
 
 Treść w Markdownie.
 ```
 
-**Projekt:** `content/projects/moja-gra.md` (adres: `/stuff/moja-gra/`), pola: `title` (wymagane), `status`, `date`, `excerpt`, `link`, `repo`.
+**Projekt:** `content/projects/moja-gra.md` (adres: `/stuff/moja-gra/`). Pola: `title` (wymagane), `pageTitle` (inny tytuł na własnej stronie), `dateText` (dowolny tekst zamiast daty, np. „A long time ago”), `metaText`, `excerpt`, `cover`, `coverAlt`, `link`, `repo`.
 
-Inne pliki: `content/about.md` (strona About) i `content/site.json` (nazwa, nawigacja, teksty na stronie głównej). Brakujące `title`/`date` przerywają build z czytelnym komunikatem.
+Inne pliki: `content/about.md` (strona About) i `content/site.json` (nazwa, nawigacja, wszystkie teksty na stronie głównej, 404 i linki „wróć”). Szablony w `build/templates/` nie zawierają żadnych tekstów. Brakujące `title`/`date` przerywają build z czytelnym komunikatem.
 
 ## Lokalnie
 ```bash

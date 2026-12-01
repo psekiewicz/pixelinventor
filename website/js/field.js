@@ -2,9 +2,9 @@
  *
  * Pattern (CPU, one value per character cell)  ->  renderer (WebGL2 glyph atlas, or 2D canvas fallback).
  * Moods come from <body data-field="plasma|rain|lattice|glitch|calm">.
- * Reacts to: cursor lens + glyph shuffle, a fading pointer trail, click/tap shockwaves,
- * scroll velocity, two-layer cursor parallax, and hovered post cards.
- * Respects prefers-reduced-motion (one still frame). No dependencies.
+ * Reacts to: the cursor (lens, push, fading trail), clicks (a ring and a block that pixelates and dissolves),
+ * scroll (drift, streaks, and a slow shift from ink 2 to ink 1), and hovered rows.
+ * Colours come from the stylesheet (--ink1, --ink2). Respects prefers-reduced-motion (one still frame).
  */
 (function () {
   "use strict";
@@ -20,12 +20,19 @@
   var MONO = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
   var GLYPHS = " .:-=+*#%@01o|";                          // 0-9 brightness ramp, 10/11 binary, 12 node, 13 line
   var NG = GLYPHS.length;
-  var LILAC = [0.557, 0.522, 1.0], YELLOW = [1.0, 0.824, 0.247];
+  var PIXEL_GLYPHS = [7, 5, 4, 3];                         // # = - . : what a pixelated block is made of
+
+  /* two inks from the stylesheet: tint 0 = ink 2 (cool), tint 1 = ink 1 (warm) */
+  var css = getComputedStyle(document.documentElement);
+  function hex(n, fallback) { return (css.getPropertyValue(n).trim() || fallback); }
+  var INK1 = hex("--ink1", "#ff7a3d"), INK2 = hex("--ink2", "#4fc3b0");
+  function rgb(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+  var C_COOL = rgb(INK2), C_WARM = rgb(INK1);
 
   var gl = null, ctx2 = null, prog = null, fieldTex = null, atlasTex = null, uni = {};
   var dpr = 1, CW = 10, CH = 18, cols = 0, rows = 0, cwD = 10, chD = 18;
   var data = null, atlas = null;
-  var running = false, raf = 0, last = 0, start = performance.now(), ema = 0, ticks = 0;
+  var running = false, raf = 0, last = 0, start = performance.now(), ema = 0, ticks = 0, frames = 0;
   var INTERVAL = 1000 / 30;
 
   /* ---------- tiny deterministic noise ---------- */
@@ -46,11 +53,14 @@
   /* ---------- interaction state ---------- */
   var ptr = { x: -9999, y: -9999, tx: -9999, ty: -9999, nx: 0, ny: 0, px: 0, py: 0 };
   var trail = [];                                         // {x, y, s}
-  var waves = [];                                         // {x, y, t0}
+  var waves = [];                                         // {x, y, t0}: the expanding ring
+  var blocks = [];                                        // {x, y, t0}: the pixelate-and-dissolve block
   var sv = 0, lastScrollY = window.scrollY;               // smoothed scroll velocity
   var hoverEl = null;
   var frameL = 0, frameR = 0, heroT = 0, heroB = 0, heroEl = null, frameEl = null;
   var leaveTimer = 0;
+  var HOVER = ".row, .feature a, .entry a";
+  var BLOCK_R = 96, BLOCK_LIFE = 1.15;
 
   function measureLayout() {
     frameEl = frameEl || document.querySelector(".frame");
@@ -63,26 +73,30 @@
   function compute(t) {
     var sy = (window.scrollY * 0.35) / CH;                // the field scrolls slower than the page
     var svAbs = Math.min(40, Math.abs(sv));
+    var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    var pct = clamp(window.scrollY / maxScroll, 0, 1);    // 0 at the top of the page, 1 at the bottom
     var R = 150, R2 = R * R;
     var inner = window.innerWidth < 900 ? 0.5 : 0.38;     // intensity inside the content column
     var o1x = ptr.px * 3, o1y = ptr.py * 2, o2x = -ptr.px * 7, o2y = -ptr.py * 4;   // two parallax layers
     var burst = M === 3 && hash(Math.floor(t * 0.8), 7) > 0.8 && (t * 0.8) % 1 < 0.28;
     var heroOn = M === 0 && heroEl;
     if (heroOn) { var hr = heroEl.getBoundingClientRect(); heroT = hr.top; heroB = hr.bottom; }
-    var hv = null;
-    if (hoverEl) hv = hoverEl.getBoundingClientRect();
-    var nW = waves.length;
+    var hv = hoverEl ? hoverEl.getBoundingClientRect() : null;
+    var nW = waves.length, nB = blocks.length;
+    var plasmaHue = pct * 0.95;                           // plasma drifts from ink 2 to ink 1 as you scroll
+    var blockTint = pct < 0.5 ? 1 : 0;                    // the block uses whichever ink the plasma is not
 
     for (var y = 0; y < rows; y++) {
       var wy = y + sy, cy = (y + 0.5) * CH;
       var rowSeed = M === 3 ? hash(y, Math.floor(t * 7)) : 0;
       for (var x = 0; x < cols; x++) {
         var cx = (x + 0.5) * CW, i = (y * cols + x) * 4;
-        var v = 0, g = -1, tint = 0;
+        var v = 0, g = -1, tint = 0, plasmaMood = false;
 
-        /* cursor influence (lens) */
+        /* cursor influence */
         var dx = cx - ptr.x, dy = cy - ptr.y, d2 = dx * dx + dy * dy;
         var infl = d2 < R2 ? 1 - Math.sqrt(d2) / R : 0;
+        var dm = infl > 0 ? Math.sqrt(d2) || 1 : 1;
 
         /* base pattern per mood */
         if (M === 1) {                                    // binary rain, streams bend away from the cursor
@@ -104,39 +118,42 @@
           else { g = 0; v = 0; }
           if (v > 0.6) tint = 1;
         } else if (M === 3) {                             // glitch: dim plasma with corrupted rows and bursts
-          var base = fbm(x * 0.05 + t * 0.03, wy * 0.08) ;
+          var base = fbm(x * 0.05 + t * 0.03, wy * 0.08);
           v = clamp((base - 0.45) * 1.6, 0, 0.5);
           var hit = burst ? rowSeed > 0.45 : rowSeed > 0.94;
           if (hit && hash(x >> 3, y + Math.floor(t * 7)) > 0.3) {
             v = 0.55 + hash(x, y) * 0.45; g = hash(x + 3, y) > 0.5 ? 10 + (hash(x, y + 1) > 0.5 ? 1 : 0) : 7 + ((hash(x, y + 2) * 3) | 0); tint = 1;
           }
-        } else {                                          // plasma (home) and calm (articles)
+        } else {                                          // plasma (home) and calm (everywhere else), pushed aside by the cursor
+          plasmaMood = true;
           var calm = M === 4;
           var k = calm ? 0.5 : 1;
-          var n1 = fbm(x * 0.04 + t * 0.07 * k + o1x, wy * 0.07 + t * 0.04 * k + o1y);
-          var n2 = fbm(x * 0.09 - t * 0.05 * k + o2x, wy * 0.12 + 11 - t * 0.03 * k + o2y);
+          var sx = x - (infl > 0 ? (dx / dm) * infl * 7 : 0);                 // the push: sample from nearer the cursor
+          var swy = wy - (infl > 0 ? (dy / dm) * infl * 4 : 0) + (svAbs > 2 ? sv * 0.1 * hash(x, 9) : 0);
+          var n1 = fbm(sx * 0.04 + t * 0.07 * k + o1x, swy * 0.07 + t * 0.04 * k + o1y);
+          var n2 = fbm(sx * 0.09 - t * 0.05 * k + o2x, swy * 0.12 + 11 - t * 0.03 * k + o2y);
           v = clamp(((n1 * 0.65 + n2 * 0.35) - 0.34) * 2.1, 0, 1) * (calm ? 0.7 : 1);
         }
 
         /* reactions */
-        if (infl > 0) { v += infl * 0.85; if (infl > 0.45) tint = 1; }
+        if (infl > 0) { v += infl * 0.7; if (!plasmaMood && infl > 0.45) tint = 1; }
         for (var k2 = 0; k2 < trail.length; k2++) {
           var tp = trail[k2], tx = cx - tp.x, ty = cy - tp.y, td = tx * tx + ty * ty;
-          if (td < 12100) { v += tp.s * (1 - Math.sqrt(td) / 110) * 0.8; tint = Math.max(tint, tp.s > 0.4 ? 1 : tint); }
+          if (td < 12100) { v += tp.s * (1 - Math.sqrt(td) / 110) * 0.7; if (!plasmaMood && tp.s > 0.4) tint = 1; }
         }
         for (var w = 0; w < nW; w++) {
           var wv = waves[w], age = (t - wv.t0), life = 1.7;
           if (age < 0 || age > life) continue;
           var wr = age * 560, wx = cx - wv.x, wyy = cy - wv.y;
           var diff = Math.abs(Math.sqrt(wx * wx + wyy * wyy) - wr);
-          if (diff < 46) { v += (1 - diff / 46) * (1 - age / life) * 1.2; tint = 1; }
+          if (diff < 46) { v += (1 - diff / 46) * (1 - age / life) * 1.1; if (!plasmaMood) tint = 1; }
         }
         if (svAbs > 1) v += Math.min(0.35, svAbs * 0.02) * hash(x, 5);
         if (hv) {
           var ddx = cx < hv.left ? hv.left - cx : cx > hv.right ? cx - hv.right : 0;
           var ddy = cy < hv.top ? hv.top - cy : cy > hv.bottom ? cy - hv.bottom : 0;
           var dd = Math.sqrt(ddx * ddx + ddy * ddy);
-          if (dd > 0 && dd < 90) { v += (1 - dd / 90) * 0.45; tint = 1; }
+          if (dd > 0 && dd < 90) { v += (1 - dd / 90) * 0.45; if (!plasmaMood) tint = 1; }
         }
 
         /* intensity profile: full in the gutters, quiet behind the text column */
@@ -148,18 +165,35 @@
         /* glyph + brightness + tint */
         if (g < 0) {
           g = Math.min(9, Math.floor(v * 10));
-          if (infl > 0.3 && v > 0.15) g = 5 + ((hash(x, y + Math.floor(t * 10)) * 5) | 0);   // the lens reshuffles glyphs
-          if (tint === 0) tint = clamp((v - 0.6) * 2.5, 0, 1);
+          if (infl > 0.3 && v > 0.15) g = 5 + ((hash(x, y + Math.floor(t * 10)) * 5) | 0);   // the cursor reshuffles glyphs
+          if (svAbs > 4 && v > 0.25 && hash(x, y + (t * 4 | 0)) > 0.55) g = 13;                // scroll streaks
+          tint = plasmaMood ? clamp(plasmaHue + (v - 0.6) * 1.2, 0, 1) : tint === 0 ? clamp((v - 0.6) * 2.5, 0, 1) : tint;
         }
+
+        /* the click block: collapse into pixels, then dissolve back into whatever was there */
+        var br = v;
+        for (var b = 0; b < nB; b++) {
+          var bk = blocks[b], bage = t - bk.t0;
+          if (bage < 0 || bage > BLOCK_LIFE) continue;
+          var bx = cx - bk.x, by = cy - bk.y, bd = Math.sqrt(bx * bx + by * by);
+          if (bd > BLOCK_R) continue;
+          var q = bage < 0.28 ? 0 : (bage - 0.28) / (BLOCK_LIFE - 0.28);       // 0 = fully pixelated, 1 = gone
+          var order = (bd / BLOCK_R) * 0.65 + hash(x, y) * 0.35;                // dissolves from the middle out
+          if (q < order) {
+            g = PIXEL_GLYPHS[(hash(x + 5, y + 2) * PIXEL_GLYPHS.length) | 0];
+            br = 0.95 - q * 0.45; tint = blockTint; mult = Math.max(mult, 0.9);
+          }
+        }
+
         data[i] = g;
-        data[i + 1] = g === 0 || v < 0.03 ? 0 : Math.round(clamp(0.28 + v * 0.8, 0, 1) * mult * 255);
+        data[i + 1] = g === 0 || br < 0.03 ? 0 : Math.round(clamp(0.28 + br * 0.8, 0, 1) * mult * 255);
         data[i + 2] = Math.round(clamp(tint, 0, 1) * 255);
         data[i + 3] = 255;
       }
     }
   }
 
-  /* ---------- glyph atlas: two colour rows (lilac, yellow) ---------- */
+  /* ---------- glyph atlas: two colour rows (ink 2, ink 1) ---------- */
   function buildAtlas() {
     atlas = atlas || document.createElement("canvas");
     atlas.width = NG * cwD;
@@ -169,7 +203,7 @@
     c.font = "500 " + Math.round(chD * 0.8) + "px " + MONO;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    ["#8e85ff", "#ffd23f"].forEach(function (col, row) {
+    [INK2, INK1].forEach(function (col, row) {
       c.fillStyle = col;
       for (var g = 1; g < NG; g++) c.fillText(GLYPHS.charAt(g), g * cwD + cwD / 2, row * chD + chD / 2 + chD * 0.03);
     });
@@ -218,7 +252,7 @@
       });
       gl.uniform1i(uni.uField, 0); gl.uniform1i(uni.uAtlas, 1);
       gl.uniform1f(uni.uN, NG);
-      gl.uniform3fv(uni.uA, LILAC); gl.uniform3fv(uni.uB, YELLOW);
+      gl.uniform3fv(uni.uA, C_COOL); gl.uniform3fv(uni.uB, C_WARM);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); useFallback(); }, false);
       return true;
@@ -284,11 +318,12 @@
     ptr.px += (ptr.nx - ptr.px) * 0.08; ptr.py += (ptr.ny - ptr.py) * 0.08;
     for (var i = trail.length - 1; i >= 0; i--) { trail[i].s *= 0.9; if (trail[i].s < 0.04) trail.splice(i, 1); }
     for (var j = waves.length - 1; j >= 0; j--) if (t - waves[j].t0 > 1.7) waves.splice(j, 1);
+    for (var m = blocks.length - 1; m >= 0; m--) if (t - blocks[m].t0 > BLOCK_LIFE) blocks.splice(m, 1);
     var dy = window.scrollY - lastScrollY; lastScrollY = window.scrollY;
     sv = sv * 0.85 + dy * 0.5;
     measureLayout();
 
-    compute(t); draw();
+    compute(t); draw(); frames++;
 
     ema = ema * 0.9 + (performance.now() - c0) * 0.1;           // too slow? use bigger cells
     if (++ticks % 45 === 0 && ema > 14 && CW < 22) { CW = Math.round(CW * 1.25); CH = Math.round(CH * 1.25); resize(); ema = 0; }
@@ -314,11 +349,14 @@
     document.addEventListener("pointerleave", function () { ptr.tx = ptr.ty = ptr.x = ptr.y = -9999; });
     window.addEventListener("pointerdown", function (e) {
       setPointer(e);
-      waves.push({ x: e.clientX, y: e.clientY, t0: (performance.now() - start) / 1000 });
+      var now = (performance.now() - start) / 1000;
+      waves.push({ x: e.clientX, y: e.clientY, t0: now });
+      blocks.push({ x: e.clientX, y: e.clientY, t0: now });
       if (waves.length > 8) waves.shift();
+      if (blocks.length > 6) blocks.shift();
     }, { passive: true });
-    document.addEventListener("pointerover", function (e) { var p = e.target.closest && e.target.closest(".post"); hoverEl = p || null; });
-    document.addEventListener("pointerout", function (e) { if (e.target.closest && e.target.closest(".post") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(".post"))) hoverEl = null; });
+    document.addEventListener("pointerover", function (e) { var p = e.target.closest && e.target.closest(HOVER); hoverEl = p || null; });
+    document.addEventListener("pointerout", function (e) { if (e.target.closest && e.target.closest(HOVER) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(HOVER))) hoverEl = null; });
     document.addEventListener("visibilitychange", function () { document.hidden ? pause() : play(); });
   }
 
@@ -331,6 +369,23 @@
   if (document.fonts && document.fonts.load) {
     document.fonts.load("500 16px " + MONO).then(function () { buildAtlas(); if (reduced) { compute(12); draw(); } }, function () {});
   }
-  window.PXField = { mode: function () { return gl ? "webgl2" : "2d"; }, cell: function () { return [CW, CH]; }, frameMs: function () { return ema; } };
+  window.PXField = {
+    mode: function () { return gl ? "webgl2" : "2d"; },
+    cell: function () { return [CW, CH]; },
+    frameMs: function () { return ema; },
+    frames: function () { return frames; },
+    blocks: function () { return blocks.length; },
+    /* test hook: compute one frame at time t with a temporary pointer / block / scroll velocity, return a copy of the cell data */
+    probe: function (t, st) {
+      st = st || {};
+      var keep = { x: ptr.x, y: ptr.y, sv: sv, blocks: blocks.slice(), trail: trail.slice(), waves: waves.slice() };
+      ptr.x = st.ptr ? st.ptr.x : -9999; ptr.y = st.ptr ? st.ptr.y : -9999;
+      sv = st.sv || 0; blocks = st.block ? [st.block] : []; trail = []; waves = [];
+      measureLayout(); compute(t);
+      var out = { cols: cols, rows: rows, cw: CW, ch: CH, data: Array.prototype.slice.call(data) };
+      ptr.x = keep.x; ptr.y = keep.y; sv = keep.sv; blocks = keep.blocks; trail = keep.trail; waves = keep.waves;
+      return out;
+    }
+  };
   if (!reduced) { bind(); play(); }
 })();
