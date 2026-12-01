@@ -1,0 +1,17 @@
+    <section class="hero" aria-labelledby="site-name">
+      <h1 class="sr-only" id="site-name">{{site_name}}</h1>
+      <div class="hero-stage">
+        <canvas id="wordmark" data-text="PIXEL|INVENTOR" data-note="#hero-note" aria-hidden="true"></canvas>
+        <div class="hero-note" id="hero-note">
+          <p class="make">I make <span class="typed" data-typed="{{typed}}">{{typedFirst}}</span></p>
+          <p class="intro">{{intro}}</p>
+        </div>
+      </div>
+      <div class="hero-cta">
+        <a class="btn" href="{{blogHref}}">Read the blog</a>
+        <a class="btn alt" href="{{projectsHref}}">See projects</a>
+      </div>
+    </section>
+
+{{postsSection}}
+{{projectsSection}}

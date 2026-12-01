@@ -1,0 +1,17 @@
+    <a class="back label" href="/blog/">&larr; All posts</a>
+    <article lang="{{lang}}">
+      <header class="article-head">
+        <h1>{{title}}</h1>
+      </header>
+      <dl class="meta-strip">
+        {{meta}}
+      </dl>
+      {{cover}}
+      <div class="prose">
+{{body}}
+      </div>
+    </article>
+    <nav class="post-nav" aria-label="More posts">
+      {{older}}
+      {{newer}}
+    </nav>

@@ -1,20 +1,10 @@
-/* PixelInventor ascii engine: pixel-font wordmark, drifting ascii rings, post tiles. No dependencies. */
+/* PixelInventor ascii engine: pixel-font wordmark and post tiles. No dependencies. */
 (function () {
   "use strict";
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var MONO = '"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace';
-  var redraw = [];                                         // callbacks to run when the theme changes
-
-  /* ---------- theme colours come from CSS so light and dark both work ---------- */
-  var C = { ink: "#121218", paper: "#eceef1", accent: "#ff4d1f", dim: "#585c6d" };
-  function readTheme() {
-    var cs = getComputedStyle(document.documentElement);
-    ["ink", "paper", "accent", "dim"].forEach(function (k) { C[k] = cs.getPropertyValue("--" + k).trim() || C[k]; });
-    redraw.forEach(function (f) { f(); });
-  }
-  window.addEventListener("pxtheme", readTheme);
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { setTimeout(readTheme, 0); });
+  var C = { ink: "#ecebff", paper: "#0b0c1e", accent: "#ffd23f", dim: "#9a97cc" };
 
   /* ---------- 5x7 pixel font (only the letters this site spells) ---------- */
   var FONT = {
@@ -175,7 +165,6 @@
 
     build();
     t0 = performance.now();
-    redraw.push(function () { if (reduced) settle(); });
     if (reduced) { settle(); }
     else {
       cv.addEventListener("pointermove", function (e) {
@@ -195,77 +184,9 @@
     window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(rebuild, 150); });
   }
 
-  /* ---------- rings: concentric circles of characters drifting behind the hero ---------- */
-  function rings(cv) {
-    var ctx = cv.getContext("2d");
-    var W = 0, H = 0, dpr = 1, last = 0, running = false, visible = true;
-    var mouse = { x: -9999, y: -9999 };
-    var glyphs = ".:+o";
-
-    function size() {
-      W = cv.clientWidth; H = cv.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cv.width = W * dpr; cv.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = "500 12px " + MONO;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      draw(0);
-    }
-
-    function draw(ms) {
-      var t = ms / 1000;
-      ctx.clearRect(0, 0, W, H);
-      var cx = W * 0.62, cy = H * 0.46;
-      var reach = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy));
-      ctx.fillStyle = C.dim;
-      for (var k = 1; k * 64 < reach + 64; k++) {
-        var r0 = k * 64, step = 15;
-        var n = Math.max(12, Math.floor((2 * Math.PI * r0) / step));
-        var spin = (k % 2 ? 1 : -1) * t * 0.06 / (k * 0.6);
-        for (var i = 0; i < n; i++) {
-          var a = (i / n) * Math.PI * 2 + spin;
-          var r = r0 + Math.sin(t * 0.8 - k * 0.7 + i * 0.05) * 2.5;
-          var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
-          var d = Math.hypot(x - mouse.x, y - mouse.y);
-          var near = d < 140 ? 1 - d / 140 : 0;
-          ctx.globalAlpha = 0.22 + near * 0.6;
-          ctx.fillText(near > 0.5 ? "o" : glyphs.charAt((i + k) % glyphs.length), x, y);
-        }
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    function loop(now) {
-      if (!running) return;
-      if (now - last > 50) { last = now; draw(now); }
-      requestAnimationFrame(loop);
-    }
-    function start() { if (running || reduced || !visible || document.hidden) return; running = true; requestAnimationFrame(loop); }
-    function stop() { running = false; }
-
-    size();
-    redraw.push(function () { draw(performance.now()); });
-    if (!reduced) {
-      var host = cv.parentElement;
-      host.addEventListener("pointermove", function (e) {
-        var r = cv.getBoundingClientRect();
-        mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
-      }, { passive: true });
-      host.addEventListener("pointerleave", function () { mouse.x = mouse.y = -9999; });
-      if ("IntersectionObserver" in window) {
-        new IntersectionObserver(function (e) { visible = e[0].isIntersecting; visible ? start() : stop(); }).observe(cv);
-      }
-      document.addEventListener("visibilitychange", function () { document.hidden ? stop() : start(); });
-      start();
-    }
-    var timer;
-    window.addEventListener("resize", function () { clearTimeout(timer); timer = setTimeout(size, 150); });
-  }
-
   /* ---------- post tiles: a coloured tile with a tiny procedural ascii scene ---------- */
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  var TILES = ["#ff8a5c", "#ffd23f", "#6ee7a8", "#7fa2ff", "#ff8fc7"];
+  var TILES = [["#2b1450", "201,162,255"], ["#3a1a12", "255,154,106"], ["#0f3328", "110,231,168"], ["#12284f", "127,162,255"], ["#40280a", "255,210,63"]];
 
   function thumb(cv) {
     var seed = hash(cv.getAttribute("data-seed") || "x");
@@ -273,7 +194,8 @@
     var ctx = cv.getContext("2d");
     var w = 0, h = 0, cols = 0, rows = 0, raf = 0, start = 0;
     var cw = 8, ch = 13, ramp = " .:-=+*#%@";
-    cv.parentElement.style.background = TILES[(seed >>> 4) % TILES.length];
+    var tile = TILES[(seed >>> 4) % TILES.length];
+    cv.parentElement.style.background = tile[0];
 
     function layout() {
       w = cv.clientWidth || 300; h = cv.clientHeight || 150;
@@ -307,7 +229,7 @@
         var v = value(x, y, t);
         var i = Math.min(ramp.length - 1, Math.floor(v * ramp.length));
         if (i < 1) continue;
-        ctx.fillStyle = "rgba(18,18,24," + (0.2 + v * 0.75).toFixed(2) + ")";
+        ctx.fillStyle = "rgba(" + tile[1] + "," + (0.15 + v * 0.8).toFixed(2) + ")";
         ctx.fillText(kind === 1 ? ((x + y + (t | 0)) & 1 ? "1" : "0") : ramp.charAt(i), x * cw + cw / 2, y * ch + ch / 2);
       }
     }
@@ -337,11 +259,8 @@
   window.PX = { thumbs: thumbs };
 
   function init() {
-    readTheme();
     var wm = document.getElementById("wordmark");
     if (wm) wordmark(wm);
-    var rg = document.getElementById("rings");
-    if (rg) rings(rg);
     thumbs(document);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();

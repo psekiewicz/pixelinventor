@@ -1,29 +1,11 @@
-/* PixelInventor: theme toggle, typed intro, post grid, tag filter, ruler and reading progress. No dependencies. */
+/* PixelInventor: typed intro, tag filter, scramble labels, boot screen, ruler and reading progress.
+ * Content (posts, projects, listings) is rendered at build time from content/*.md. Nothing is listed here. */
 (function () {
   "use strict";
 
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var root = document.documentElement;
-
-  /* ---------- theme: follows the system until you pick one ---------- */
-  function currentTheme() {
-    return root.getAttribute("data-theme") || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  }
-  function theme() {
-    var btn = $("#theme");
-    if (!btn) return;
-    function label() { btn.setAttribute("aria-label", currentTheme() === "dark" ? "Switch to light theme" : "Switch to dark theme"); }
-    label();
-    btn.addEventListener("click", function () {
-      var next = currentTheme() === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("px-theme", next); } catch (e) { /* storage can be blocked */ }
-      label();
-      window.dispatchEvent(new Event("pxtheme"));
-    });
-  }
 
   /* ---------- typed intro ---------- */
   function typed() {
@@ -45,112 +27,109 @@
     });
   }
 
-  /* ---------- posts ---------- */
-  function fmtDate(post) {
-    var d = new Date(post.date + "T12:00:00");
-    try { return d.toLocaleDateString(post.lang || "en", { day: "numeric", month: "long", year: "numeric" }); }
-    catch (e) { return post.date; }
-  }
-
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  }
-
-  function pad3(n) { return ("00" + n).slice(-3); }
-
-  function postItem(post, number) {
-    var li = el("li");
-    var a = el("a", "post");
-    a.href = post.url;
-    if (post.lang) a.lang = post.lang;
-
-    var top = el("div", "cell-top label");
-    top.appendChild(el("span", "badge", pad3(number)));
-    var time = el("time", null, fmtDate(post));
-    time.setAttribute("datetime", post.date);
-    top.appendChild(time);
-
-    var box = el("div", "thumb-box");
-    var cv = el("canvas", "thumb");
-    cv.setAttribute("data-seed", post.slug);
-    cv.setAttribute("aria-hidden", "true");
-    box.appendChild(cv);
-
-    var body = el("div", "cell-body");
-    body.appendChild(el("h3", "post-title", post.title));
-    if (post.excerpt) body.appendChild(el("p", "post-excerpt", post.excerpt));
-    var chips = el("div", "chips");
-    (post.tags || []).forEach(function (t) { chips.appendChild(el("span", "chip", t)); });
-    body.appendChild(chips);
-    body.appendChild(el("span", "go", "Read post ↗"));
-
-    a.appendChild(top);
-    a.appendChild(box);
-    a.appendChild(body);
-    li.appendChild(a);
-    return li;
-  }
-
-  // numbers follow publication order, so a post keeps its number when you filter
-  function renderPosts(list, shown, numbers) {
-    list.textContent = "";
-    shown.forEach(function (p) { list.appendChild(postItem(p, numbers[p.slug])); });
-    var fill = (3 - (shown.length % 3)) % 3;               // hatched empty cells finish the last row
-    for (var i = 0; i < fill; i++) {
-      var li = el("li", "empty-cell");
-      li.setAttribute("aria-hidden", "true");
-      list.appendChild(li);
-    }
-    if (window.PX) window.PX.thumbs(list);
-  }
-
-  function posts() {
-    var lists = $$("[data-posts]");
-    if (!lists.length) return;
-    fetch("/posts.json").then(function (r) {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    }).then(function (all) {
-      var chronological = all.slice().sort(function (a, b) { return a.date > b.date ? 1 : -1; });
-      var numbers = {};
-      chronological.forEach(function (p, i) { numbers[p.slug] = i + 1; });
-      var newest = chronological.slice().reverse();
-      lists.forEach(function (list) {
-        var limit = parseInt(list.getAttribute("data-posts"), 10);
-        var shown = limit > 0 ? newest.slice(0, limit) : newest;
-        renderPosts(list, shown, numbers);
-        if (list.hasAttribute("data-filterable")) filters(list, shown, numbers);
-      });
-    }).catch(function () { /* the static fallback link stays in place */ });
-  }
-
-  function filters(list, all, numbers) {
-    var bar = $("#filters"), status = $("#filter-status");
-    if (!bar) return;
+  /* ---------- tag filter: works on the cards the build already rendered ---------- */
+  function filters() {
+    var list = $("ul[data-filterable]"), bar = $("#filters"), status = $("#filter-status");
+    if (!list || !bar) return;
+    var items = $$("li[data-tags]", list), fillers = $$("li.empty-cell", list);
     var tags = [];
-    all.forEach(function (p) { (p.tags || []).forEach(function (t) { if (tags.indexOf(t) < 0) tags.push(t); }); });
+    items.forEach(function (li) {
+      li.getAttribute("data-tags").split("|").forEach(function (t) { if (t && tags.indexOf(t) < 0) tags.push(t); });
+    });
     if (tags.length < 2) return;
     var active = null;
 
     function apply() {
-      var shown = active ? all.filter(function (p) { return (p.tags || []).indexOf(active) >= 0; }) : all;
-      renderPosts(list, shown, numbers);
-      status.textContent = shown.length + (shown.length === 1 ? " post" : " posts") + (active ? " tagged " + active : "");
+      var shown = 0;
+      items.forEach(function (li) {
+        var ok = !active || li.getAttribute("data-tags").split("|").indexOf(active) >= 0;
+        li.hidden = !ok;
+        if (ok) shown++;
+      });
+      fillers.forEach(function (f) { f.hidden = !!active; });
+      status.textContent = shown + (shown === 1 ? " post" : " posts") + (active ? " tagged " + active : "");
       $$("button", bar).forEach(function (b) { b.setAttribute("aria-pressed", String((b.getAttribute("data-tag") || null) === active)); });
     }
 
     ["All"].concat(tags).forEach(function (t) {
-      var b = el("button", null, t);
+      var b = document.createElement("button");
       b.type = "button";
+      b.textContent = t;
       if (t !== "All") b.setAttribute("data-tag", t);
       b.addEventListener("click", function () { active = t === "All" ? null : t; apply(); });
       bar.appendChild(b);
     });
     bar.hidden = false;
     apply();
+  }
+
+  /* ---------- scramble-resolve on hover for short mono labels ---------- */
+  function scramble() {
+    if (reduced) return;
+    var noise = "01#%@/<>=+*";
+    function run(el) {
+      if (el.__scrambling) return;
+      var text = el.__orig || (el.__orig = el.textContent);
+      if (el.children.length) return;                       // only plain-text labels
+      el.__scrambling = true;
+      var frame = 0, total = 14;
+      (function step() {
+        var resolved = Math.floor((frame / total) * text.length), out = "";
+        for (var i = 0; i < text.length; i++) {
+          var ch = text.charAt(i);
+          out += i < resolved || !/[A-Za-z0-9]/.test(ch) ? ch : noise.charAt((Math.random() * noise.length) | 0);
+        }
+        el.textContent = out;
+        if (frame++ < total) setTimeout(step, 28); else { el.textContent = text; el.__scrambling = false; }
+      })();
+    }
+    $$(".site-nav a, .hdr-cta, .btn, .go, .bar a, .back").forEach(function (el) {
+      el.addEventListener("mouseenter", function () { run(el); });
+      el.addEventListener("focus", function () { run(el); });
+    });
+  }
+
+  /* ---------- boot screen: once per session, home page only ---------- */
+  function boot() {
+    if (reduced || document.body.getAttribute("data-field") !== "plasma") return;
+    try { if (sessionStorage.getItem("px-booted")) return; sessionStorage.setItem("px-booted", "1"); } catch (e) { return; }
+
+    var el = document.createElement("div");
+    el.className = "boot";
+    el.setAttribute("role", "presentation");
+    var name = ($(".brand span") || {}).textContent || "pixelinventor";
+    var lines = ["> " + name, "> waking the ascii field ......... <b>ok</b>"];
+    var out = document.createElement("div");
+    el.appendChild(out);
+    var hint = document.createElement("small");
+    hint.textContent = "click or press any key to skip";
+    el.appendChild(hint);
+    document.body.appendChild(el);
+
+    var done = false;
+    function finish() {
+      if (done) return;
+      done = true;
+      el.classList.add("out");
+      setTimeout(function () { el.remove(); }, 500);
+    }
+    el.addEventListener("pointerdown", finish);
+    window.addEventListener("keydown", finish, { once: true });
+
+    function show(extra) {
+      var all = lines.concat(extra || []), i = 0;
+      out.innerHTML = "";
+      (function next() {
+        if (done) return;
+        if (i < all.length) { out.innerHTML += (i ? "\n" : "") + all[i++]; setTimeout(next, 170); }
+        else setTimeout(finish, 450);
+      })();
+    }
+
+    // real numbers from the generated index, so the boot log is never hardcoded either
+    fetch("/posts.json").then(function (r) { return r.json(); }).then(function (all) {
+      show(["> reading posts .............. <b>" + all.length + "</b>", "> ready"]);
+    }).catch(function () { show(["> ready"]); });
   }
 
   /* ---------- ruler readout and reading progress ---------- */
@@ -171,8 +150,9 @@
     upd();
   }
 
-  theme();
   typed();
-  posts();
+  filters();
+  scramble();
+  boot();
   scrollReadouts();
 })();

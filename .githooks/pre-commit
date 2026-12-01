@@ -13,7 +13,9 @@ errors=0
 warnings=0
 
 # Get staged files
-staged_html=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.html$' || true)
+# only the full-document template is linted; the other templates are partials
+staged_html=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^build/templates/layout\.html$' || true)
+staged_md=$(git diff --cached --name-only --diff-filter=ACM | grep -E '^content/(posts|projects)/.*\.md$' || true)
 staged_css=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.css$' || true)
 staged_all=$(git diff --cached --name-only --diff-filter=ACM || true)
 
@@ -87,6 +89,22 @@ for file in $staged_html; do
     echo -e "${RED}ERROR${NC} $file: references favicon.svg (should be favicon.png)"
     errors=$((errors + 1))
   fi
+done
+
+# --- content front matter ---
+for file in $staged_md; do
+  [ -f "$file" ] || continue
+  if ! head -1 "$file" | grep -q '^---$'; then
+    echo -e "${RED}ERROR${NC} $file: missing front matter (---)"
+    errors=$((errors + 1))
+    continue
+  fi
+  fm=$(awk 'NR>1 && /^---$/ {exit} NR>1 {print}' "$file")
+  echo "$fm" | grep -q '^title:' || { echo -e "${RED}ERROR${NC} $file: front matter needs title:"; errors=$((errors + 1)); }
+  case "$file" in
+    content/posts/*)
+      echo "$fm" | grep -Eq '^date: *[0-9]{4}-[0-9]{2}-[0-9]{2} *$' || { echo -e "${RED}ERROR${NC} $file: posts need date: YYYY-MM-DD"; errors=$((errors + 1)); } ;;
+  esac
 done
 
 # --- CSS checks ---
