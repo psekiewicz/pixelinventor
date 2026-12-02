@@ -28,7 +28,3 @@ temp/
 *.bak
 *.orig
 CLAUDE.md
-
-# --- node / build output ---
-node_modules/
-dist/
