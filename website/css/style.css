@@ -64,6 +64,20 @@ body {
   min-height: 100vh;
 }
 
+/* Plasma background (js/plasma.js). The dot grid above stays as the
+   fallback when JavaScript is off. */
+.has-plasma body { background-image: none; }
+
+.plasma {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
 ::selection { background: var(--text); color: var(--bg); }
 
 img {

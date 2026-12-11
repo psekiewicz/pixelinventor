@@ -10,6 +10,7 @@ Traefik robi routing po domenach i HTTPS (Let’s Encrypt). Deploy jest automaty
 ## Edycja strony
 - **Nowy projekt**: dopisz go na górze `website/data/projects.json` (`title`, `date`, `description`, `url`, opcjonalnie `icon` albo `image`). Karty na stronie głównej (3 najnowsze) i w `stuff.html` generują się z tego pliku, nic nie jest już wpisane na sztywno w HTML.
 - **Zmiana CSS/JS**: po edycji `css/style.css` albo `js/projects.js` podbij numer `?v=` w tagach `<link>`/`<script>` na stronach. Serwer każe przeglądarkom trzymać CSS/JS przez 7 dni, więc bez nowego numeru odwiedzający zobaczą starą wersję.
+- **Tło (plazma)**: `website/js/plasma.js` rysuje animowaną plazmę ze znaków na `<canvas>` za treścią (kursor ją rozpycha; przy „ograniczonym ruchu” w systemie jest nieruchoma). Bez JavaScriptu zostaje kropkowana siatka z CSS.
 - **Font** Press Start 2P jest w `website/fonts/` (licencja SIL OFL, `fonts/OFL.txt`), bez Google Fonts.
 - **Sprawdzenie przed pushem**: `python3 scripts/check_site.py` (brakujące pliki, martwe linki, zły JSON). To samo uruchamia GitHub Actions („Check site”) przy każdym pushu.
 
