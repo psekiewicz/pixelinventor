@@ -1,29 +1,29 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Placeholder - PixelInventor</title>
+  <meta name="theme-color" content="#070C26">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preload" href="/fonts/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=2">
 </head>
 <body>
   <div class="container">
 
     <header class="box site-header">
-      <h1 class="site-title">Pixel<span>Inventor</span></h1>
+      <h1 class="site-title"><a href="/"><img class="site-logo" src="/favicon.png" alt="" width="48" height="48">Pixel<span>Inventor</span></a></h1>
       <p class="site-tagline">I'm working on something...</p>
     </header>
 
     <nav class="box site-nav">
       <ul>
-        <li><a href="/" class="active">Start</a></li>
-        <li><a href="/stuff.html">Projects</a></li>
+        <li><a href="/">Start</a></li>
+        <li><a href="/stuff.html" aria-current="page">Projects</a></li>
         <li><a href="/about.html">About</a></li>
       </ul>
     </nav>
-
 
     <main>
       <a href="/stuff.html" class="back-link">&larr; Wróć do rzeczy</a>
@@ -40,6 +40,9 @@
 
     <footer class="box site-footer">
       <p>&copy; 2026 PixelInventor</p>
+      <ul>
+        <li><a href="https://github.com/psekiewicz">GitHub</a></li>
+      </ul>
     </footer>
 
   </div>

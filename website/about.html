@@ -1,31 +1,31 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About - PixelInventor</title>
   <meta name="description" content="Kim jestem i co lubię robić.">
+  <meta name="theme-color" content="#070C26">
   <link rel="icon" type="image/png" href="/favicon.png">
-  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="preload" href="/fonts/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/style.css?v=2">
 </head>
 <body>
   <div class="container">
 
-  <header class="box site-header">
-      <h1 class="site-title">Pixel<span>Inventor</span></h1>
+    <header class="box site-header">
+      <h1 class="site-title"><a href="/"><img class="site-logo" src="/favicon.png" alt="" width="48" height="48">Pixel<span>Inventor</span></a></h1>
       <p class="site-tagline">I'm working on something...</p>
     </header>
 
     <nav class="box site-nav">
       <ul>
-        <li><a href="/" class="active">Start</a></li>
+        <li><a href="/">Start</a></li>
         <li><a href="/stuff.html">Projects</a></li>
-        <li><a href="/about.html">About</a></li>
-        <p>(First time of not-using AI on this website and I managed to break the effect)</p>
+        <li><a href="/about.html" aria-current="page">About</a></li>
       </ul>
+      <p class="nav-note">(First time of not-using AI on this website and I managed to break the effect)</p>
     </nav>
-
 
     <main>
       <section class="box about">
@@ -35,7 +35,7 @@
 
         <p>I'm trying to learn way to much rn: python (PySide6, Ableton, HTML/CSS/JS and maybe even Rust :3)</p>
 
-        <p>Also check out https://psekiewicz.github.io</p>
+        <p>Also check out <a href="https://psekiewicz.github.io">https://psekiewicz.github.io</a></p>
 
         <h3>Timeline (empty for now)</h3>
         <div class="timeline">

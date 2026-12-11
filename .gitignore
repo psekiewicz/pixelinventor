@@ -22,6 +22,7 @@ temp/
 **/letsencrypt/
 **/acme.json
 **/data/
+!website/data/
 **/volumes/
 
 # --- misc ---
