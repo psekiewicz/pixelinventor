@@ -1,0 +1,21 @@
+:root {
+  --main-color: #131B2B;
+  --sec-color: #5B91A3;
+  --text-color: #CFEAE0;
+  --active: #2F4A63;
+}
+
+body {
+  margin: 2rem;
+  font-family: system-ui, sans-serif;
+}
+
+header nav a{
+  color: var(--text-color);
+  border-radius: 5px;
+  padding: 5px;
+}
+
+.active {
+  background-color: var(--active);
+}
